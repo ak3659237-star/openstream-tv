@@ -17,29 +17,7 @@ button{cursor:pointer}.pri{background:var(--accent);color:#051018;border:none;fo
 .favbar::-webkit-scrollbar{display:none}
 .favchip{flex:0 0 auto;background:#192334;color:#eef3f9;border:1px solid #28354b;border-radius:999px;padding:4px 10px;font-size:11px;white-space:nowrap}
 .favchip.active{background:#facc15;color:#111827;border-color:#facc15;font-weight:700}
-</style><script src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'>
-window.os3PlaySmart = function(vidEl, url, onFatal){
-  if(window._hls){try{window._hls.destroy();}catch(_){}window._hls=null;}
-  vidEl.removeAttribute('src');
-  const nowEl = document.getElementById('now');
-  if(!url){ if(nowEl) nowEl.textContent += ' [No URL]'; return; }
-  if(url.includes('.m3u8') && window.Hls && Hls.isSupported()){
-    const hls = new Hls({enableWorker:true,lowLatencyMode:true,manifestLoadingTimeOut:10000});
-    window._hls = hls;
-    hls.loadSource(url);
-    hls.attachMedia(vidEl);
-    hls.on(Hls.Events.MANIFEST_PARSED, ()=>vidEl.play().catch(()=>{}));
-    hls.on(Hls.Events.ERROR, (_,d)=>{
-      if(d && d.fatal){
-        if(nowEl) nowEl.textContent = nowEl.textContent.split(' [')[0] + ` [HLS Err: ${d.type}]`;
-        if(typeof onFatal==='function') onFatal();
-      }
-    });
-  }else{
-    vidEl.src = url;
-    vidEl.play().catch(()=>{ if(nowEl) nowEl.textContent = nowEl.textContent.split(' [')[0] + ' [Play Err]'; });
-  }
-};
+</style><script src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'></script>
 </script></head><body>
 <header class='stage'><div class='pwrap'><video id='vid' controls playsinline></video><video id='sub' controls muted playsinline></video></div>
 <div class='bar'><div class='title' id='now'>#000 — চ্যানেল নির্বাচন করুন</div>
@@ -124,4 +102,34 @@ function renderFavBar(){
 document.addEventListener('click',e=>{
   if(e.target&&e.target.id==='favFilterBtn'){st.favOnly=!st.favOnly;save();apply();}
 });
-</script></body></html>
+</script><div id='diag' style='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#111827;color:#fbbf24;padding:6px 10px;border-radius:8px;font-size:12px;pointer-events:none'></div>
+<script>
+window.os3PlaySmart = function(vidEl, url, onFatal){
+  const d = document.getElementById('diag');
+  if(window._hls){try{window._hls.destroy();}catch(_){}window._hls=null;}
+  vidEl.removeAttribute('src'); vidEl.load();
+  if(!url){if(d)d.innerHTML='No URL';return;}
+  const showFallback = (reason) => {
+    const safe = url.replace(/"/g,'&quot;');
+    if(d) d.innerHTML = `${reason} — <a href="${safe}" target="_blank" rel="noopener" style="color:#38bdf8">খোলা/এক্সটার্নাল প্লেয়ার</a>`;
+  };
+  if(/\.m3u8($|\?)/i.test(url) && window.Hls && Hls.isSupported()){
+    const hls = new Hls({enableWorker:true,lowLatencyMode:true,manifestLoadingTimeOut:12000});
+    window._hls = hls;
+    hls.loadSource(url);
+    hls.attachMedia(vidEl);
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=>{if(d)d.textContent='HLS OK';vidEl.play().catch(()=>showFallback('Autoplay blocked'));});
+    hls.on(Hls.Events.ERROR, (_,e)=>{
+      if(e && e.fatal){
+        showFallback(`HLS ERR (${e.details||e.type} / ${e.response?.code||''})`);
+        if(typeof onFatal==='function') onFatal();
+      }
+    });
+  } else {
+    vidEl.src = url;
+    vidEl.play().catch(err=>{showFallback('PLAY ERR: '+(err.message||'blocked'));if(typeof onFatal==='function')onFatal();});
+  }
+};
+</script>
+
+</body></html>
