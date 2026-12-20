@@ -1,8 +1,1 @@
-{
-  "name": "OpenStream v2",
-  "short_name": "OpenStream",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#0b0f17",
-  "theme_color": "#0b0f17"
-}
+{"name":"OpenStream v3 Clean","short_name":"OpenStream v3","start_url":"./","display":"standalone","background_color":"#0b0f17","theme_color":"#0b0f17"}

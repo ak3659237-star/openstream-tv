@@ -1,483 +1,135 @@
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OpenStream v2</title>
-<style>
-  :root {
-    --bg: #0b0f17;
-    --panel: #131a26;
-    --card: #1a2333;
-    --text: #eef2f7;
-    --muted: #9aa7b8;
-    --accent: #38bdf8;
-    --border: #283449;
+<!DOCTYPE html><html lang='bn'><head><meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>OpenStream v3 Clean</title><link rel='manifest' href='./manifest.json'>
+<style>:root{--bg:#0b0f17;--panel:#121925;--card:#192334;--text:#eef3f9;--muted:#98a6b8;--accent:#38bdf8;--border:#28354b;--ph:240px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding-top:calc(var(--ph) + 92px)}
+body.zoom video{object-fit:cover}body.audio video{opacity:.12}
+.stage{position:fixed;top:0;left:0;right:0;z-index:40;background:#090d14;border-bottom:1px solid var(--border);padding:6px 8px}
+.pwrap{display:grid;grid-template-columns:1fr;gap:6px;height:var(--ph)}body.split .pwrap{grid-template-columns:1fr 1fr}
+video{width:100%;height:100%;background:#000;border-radius:10px;object-fit:contain}#sub{display:none}body.split #sub{display:block}
+.bar{display:flex;align-items:center;gap:6px;margin-top:6px}.title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,input,select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px}
+button{cursor:pointer}.pri{background:var(--accent);color:#051018;border:none;font-weight:700}
+.list{padding:8px;display:grid;gap:7px}.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.meta{font-size:11px;color:var(--muted)}.drawer{position:fixed;inset:0 0 0 auto;width:min(94vw,390px);background:var(--panel);border-left:1px solid var(--border);z-index:60;padding:13px;overflow:auto;display:none}
+.drawer.open{display:block}.sec{font-size:12px;color:var(--accent);font-weight:700;margin:10px 0 5px}.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.note{font-size:11px;color:var(--muted)}
+.favbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 8px 2px;scrollbar-width:none}
+.favbar::-webkit-scrollbar{display:none}
+.favchip{flex:0 0 auto;background:#192334;color:#eef3f9;border:1px solid #28354b;border-radius:999px;padding:4px 10px;font-size:11px;white-space:nowrap}
+.favchip.active{background:#facc15;color:#111827;border-color:#facc15;font-weight:700}
+</style><script src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'>
+window.os3PlaySmart = async function(vidEl, url, onFatal){
+  if(window._hls){try{window._hls.destroy();}catch(_){}window._hls=null;}
+  let target = url;
+  if(url.includes('.m3u8') && window.Hls && Hls.isSupported()){
+    try{
+      const r = await fetch(url, {cache:'no-store'});
+      if(r.ok){
+        const txt = await r.text();
+        if(txt.includes('#EXT-X-STREAM-INF')){
+          const lines = txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+          const variants = lines.filter(l=>!l.startsWith('#'));
+          if(variants.length){
+            const best = variants[variants.length-1];
+            target = new URL(best, url).href;
+          }
+        }
+      }
+    }catch(_){}
+    const hls = new Hls({enableWorker:true,lowLatencyMode:true,manifestLoadingTimeOut:8000});
+    window._hls = hls;
+    hls.loadSource(target);
+    hls.attachMedia(vidEl);
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=>vidEl.play().catch(()=>{}));
+    hls.on(Hls.Events.ERROR, (_,d)=>{if(d && d.fatal && typeof onFatal==='function') onFatal();});
+  }else{
+    vidEl.src = target;
+    vidEl.play().catch(()=>{});
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+};
+
+</script></head><body>
+<header class='stage'><div class='pwrap'><video id='vid' controls playsinline></video><video id='sub' controls muted playsinline></video></div>
+<div class='bar'><div class='title' id='now'>#000 — চ্যানেল নির্বাচন করুন</div>
+<button id='prev'>CH-</button><button id='next'>CH+</button><button id='zoom'>Zoom</button><button id='fs'>FS</button><button id='openD' class='pri'>ফিল্টার / রিমোট</button></div><div class="favbar" id="favbar"><button class="favchip" id="favFilterBtn" type="button">★ ফেভারিট (0)</button></div></header>
+<main class='list' id='list'><div class='meta'>চ্যানেল লোড হচ্ছে...</div></main>
+<aside class='drawer' id='drawer'><div class='row' style='justify-content:space-between'><strong>OpenStream v3</strong><button id='closeD'>বন্ধ</button></div>
+<div class='sec'>সার্চ ও ভয়েস</div><div class='row'><input id='q' placeholder='নাম, দেশ বা নম্বর' style='flex:1'><button id='voice'>ভয়েস</button></div>
+<div class='sec'>নম্বর জাম্প ও রিকল</div><div class='row'><input id='num' type='number' min='1' placeholder='নং' style='width:80px'><button id='go' class='pri'>চালু</button><button id='recall'>Recall</button><button id='resume'>Resume</button></div>
+<div class='sec'>দেশ ও ভাষা</div><div class='row'><select id='country' style='flex:1'></select><select id='lang'></select></div>
+<div class='sec'>অডিও / TTS (BN / HI / EN)</div><div class='row'><select id='ttsLang'><option value='bn-BD'>বাংলা</option><option value='hi-IN'>হিন্দি</option><option value='en-US'>English</option></select><button id='tts'>বলুন</button><button id='ttsStop'>থামুন</button></div>
+<div class='sec'>প্লেব্যাক ও স্ক্যান</div><div class='row'><button id='audio'>Audio-Only</button><button id='pip'>PiP</button><button id='split'>Split</button><button id='scan'>Scan</button></div><div class='note' id='status'></div>
+<div class='sec'>লোকাল ডেটা</div><div class='row'><button id='exp'>Export</button><button id='impBtn'>Import</button><button id='rst'>Reset</button><input id='impFile' type='file' accept='application/json' hidden></div></aside>
+<script>const KEY='openstream_v3_clean_state';let all=[],view=[],showLimit=500,cur=-1,mIdx=0,retries=0;
+const st=Object.assign({country:'ALL',lang:'ALL',tts:'bn-BD',zoom:false,last:null,prev:null,fav:[],favOnly:false},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const vid=document.getElementById('vid'),sub=document.getElementById('sub'),listEl=document.getElementById('list'),nowEl=document.getElementById('now'),drawer=document.getElementById('drawer');
+const cSel=document.getElementById('country'),lSel=document.getElementById('lang'),tSel=document.getElementById('ttsLang'),stEl=document.getElementById('status');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(st));const rank=c=>c==='Bangladesh'?0:(c==='India'?1:2);
+if(st.zoom)document.body.classList.add('zoom');tSel.value=st.tts||'bn-BD';
+function fillFilters(){const cc={},lc={};for(const x of all){cc[x.country||'Global']=(cc[x.country||'Global']||0)+1;const l=x.lang||'en';lc[l]=(lc[l]||0)+1;}
+const cs=Object.keys(cc).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+cSel.innerHTML=`<option value='ALL'>সব দেশ (${all.length})</option>`+cs.map(c=>`<option value='${c}'>${c} (${cc[c]})</option>`).join('');
+cSel.value=[...cSel.options].some(o=>o.value===st.country)?st.country:'ALL';
+const ls=Object.keys(lc).sort();lSel.innerHTML=`<option value='ALL'>সব ভাষা</option>`+ls.map(l=>`<option value='${l}'>${l.toUpperCase()} (${lc[l]})</option>`).join('');
+lSel.value=[...lSel.options].some(o=>o.value===st.lang)?st.lang:'ALL';}
+function apply(){showLimit=500;const q=document.getElementById('q').value.trim().toLowerCase();st.country=cSel.value;st.lang=lSel.value;save();
+view=all.filter(x=>(!st.favOnly||st.fav.includes(x.id))&&(st.country==='ALL'||x.country===st.country)&&(st.lang==='ALL'||(x.lang||'en')===st.lang)&&(!q||String(x.num).includes(q)||x.name.toLowerCase().includes(q)||(x.country||'').toLowerCase().includes(q)));renderFavBar();render();}
+function render(){listEl.innerHTML='';if(!view.length){listEl.innerHTML='<div class="meta">কোনো চ্যানেল নেই।</div>';return;}
+const f=document.createDocumentFragment();view.slice(0,showLimit).forEach((ch,i)=>{const d=document.createElement('div');d.className='card';
+d.innerHTML=`<div><div><strong>#${String(ch.num).padStart(3,'0')} ${ch.name}</strong></div><div class='meta'>${ch.country} • ${(ch.lang||'en').toUpperCase()}</div></div><div><button data-fav='${ch.id}'>${st.fav.includes(ch.id)?'★':'☆'}</button> <button class='pri' data-i='${i}'>চালু</button></div>`;f.appendChild(d);});listEl.appendChild(f);
+  if(view.length>showLimit){
+    const m=document.createElement('button');
+    m.type='button';m.className='pri';m.style.width='100%';m.style.padding='10px';
+    m.textContent=`আরও চ্যানেল দেখুন (${showLimit}/${view.length})`;
+    m.onclick=()=>{showLimit+=500;render();};
+    listEl.appendChild(m);
   }
-  .sticky-top {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(11, 15, 23, 0.96);
-    border-bottom: 1px solid var(--border);
-    padding: 8px 10px;
-  }
-  .player-wrap {
-    width: 100%;
-    max-height: 36vh;
-    background: #000;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  video {
-    width: 100%;
-    max-height: 36vh;
-    display: block;
-    background: #000;
-  }
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .now-playing {
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: 1;
-    min-width: 0;
-  }
-  .top-bar { flex-wrap: nowrap; }
-  .actions { flex-shrink: 0; }
-  .actions { display: flex; gap: 6px; }
-  button, input, select {
-    background: var(--card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 13px;
-  }
-  button { cursor: pointer; }
-  button.primary { background: var(--accent); color: #061018; font-weight: 700; border: none; }
-  .main-list { padding: 10px; display: grid; gap: 8px; }
-  .ch-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .ch-meta { font-size: 12px; color: var(--muted); }
-  .drawer {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(92vw, 390px);
-    background: var(--panel);
-    border-left: 1px solid var(--border);
-    z-index: 50;
-    padding: 14px;
-    overflow-y: auto;
-    display: none;
-  }
-  .drawer.open { display: block; }
-  .drawer-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  .inline-row { display: flex; gap: 6px; flex-wrap: wrap; }
-  .section-title { font-size: 12px; color: var(--accent); margin: 10px 0 6px; font-weight: 700; }
-  .status-msg { font-size: 12px; color: var(--muted); min-height: 16px; }
-
-  .audio-only video { opacity: 0.08; height: 54px; }
-  .split-active .player-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .split-active .player-wrap video:nth-child(2) { display: block; }
-  .player-wrap video:nth-child(2) { display: none; }
-
-</style>
-<link rel="manifest" href="./manifest.json" />
-</head>
-<body>
-  <div class="sticky-top">
-    <div class="player-wrap">
-      <video id="video" controls playsinline></video>
-    </div>
-    <div class="top-bar">
-      <div class="now-playing" id="nowPlaying">#000 — চ্যানেল নির্বাচন করুন</div>
-      <div class="actions">
-        <button id="prevBtn" title="CH-">CH-</button>
-        <button id="nextBtn" title="CH+">CH+</button>
-        <button id="openDrawerBtn" class="primary">ফিল্টার / রিমোট</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="main-list" id="channelList"></div>
-
-  <aside class="drawer" id="drawer">
-    <div class="inline-row" style="justify-content:space-between;margin-bottom:10px;">
-      <strong>OpenStream কন্ট্রোল</strong>
-      <button id="closeDrawerBtn">বন্ধ</button>
-    </div>
-
-    <div class="section-title">সার্চ ও ভয়েস</div>
-    <div class="drawer-row">
-      <div class="inline-row">
-        <input id="searchInput" type="text" placeholder="চ্যানেল, দেশ বা নম্বর..." style="flex:1;" />
-        <button id="voiceBtn" type="button">🎤 ভয়েস</button>
-      </div>
-      <select id="voiceLang">
-        <option value="bn-BD">বাংলা (BD)</option>
-        <option value="bn-IN">বাংলা (IN)</option>
-        <option value="hi-IN">হিন্দি (IN)</option>
-        <option value="en-IN">English (IN)</option>
-      </select>
-      <div class="status-msg" id="voiceStatus"></div>
-    </div>
-
-    <div class="section-title">রিমোট নম্বর জাম্প</div>
-    <div class="inline-row" style="margin-bottom:12px;">
-      <input id="numInput" type="number" min="1" placeholder="নম্বর যেমন 1" style="width:120px;" />
-      <button id="numGoBtn" class="primary">চালু</button>
-    </div>
-
-    <div class="section-title">দেশ ও ভাষা ফিল্টার</div>
-    <div class="drawer-row">
-      <select id="countryFilter">
-        <option value="ALL">সব দেশ (Pinned: BD & IN)</option>
-        <option value="Bangladesh">বাংলাদেশ</option>
-        <option value="India">ইন্ডিয়া</option>
-      </select>
-      <select id="langFilter">
-        <option value="ALL">সব ভাষা</option>
-        <option value="bn">বাংলা</option>
-        <option value="hi">হিন্দি</option>
-        <option value="en">English</option>
-      </select>
-    </div>
-
-    <div class="section-title">দ্রুত রিমোট ও স্ক্যান</div>
-    <div class="inline-row" style="margin-bottom:10px;">
-      <button id="recallBtn" type="button">Recall (Last 2)</button>
-      <button id="resumeBtn" type="button">Last Resume</button>
-      <button id="scanBtn" type="button">Auto-Scan</button>
-    </div>
-    <div class="status-msg" id="scanStatus"></div>
-
-    
-    <div class="section-title">প্লেব্যাক অ্যাড-অন</div>
-    <div class="inline-row" style="margin-bottom:10px;">
-      <button id="audioOnlyBtn" type="button">Audio-Only</button>
-      <button id="pipBtn" type="button">PiP</button>
-      <button id="splitBtn" type="button">Split-View</button>
-    </div>
-    <div class="status-msg" id="epgNote">EPG: ঐচ্ছিক XMLTV লিংক সাপোর্ট প্রস্তুত</div>
-
-    <div class="section-title">লোকাল ডেটা</div>
-    <div class="inline-row">
-      <button id="exportBtn" type="button">JSON এক্সপোর্ট</button>
-      <button id="importBtn" type="button">JSON ইমপোর্ট</button>
-      <button id="resetLocalBtn" type="button">হিস্ট্রি রিসেট</button>
-      <input id="importFile" type="file" accept="application/json" style="display:none;" />
-    </div>
-  </aside>
-
-<script>
-const STORAGE_KEY = 'openstream_v2_state';
-let channels = [];
-let filtered = [];
-let currentIdx = -1;
-
-const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-state.recent = state.recent || [];
-state.favorites = state.favorites || [];
-state.hidden = state.hidden || [];
-
-const video = document.getElementById('video');
-const nowPlaying = document.getElementById('nowPlaying');
-const channelList = document.getElementById('channelList');
-const drawer = document.getElementById('drawer');
-
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
-
-function pinRank(country) {
-  if (country === 'Bangladesh') return 0;
-  if (country === 'India') return 1;
-  return 2;
+function playMirror(ch,idx){
+  const ms=ch.mirrors||[];if(!ms.length)return;
+  mIdx=idx%ms.length;const url=ms[mIdx];
+  nowEl.textContent=`#${String(ch.num).padStart(3,'0')} — ${ch.name} [M${mIdx+1}/${ms.length}]`;
+  window.os3PlaySmart(vid,url,()=>{vid.dispatchEvent(new Event('error'));});
 }
+vid.addEventListener('error',()=>{const ch=view[cur];if(!ch)return;retries++;if(mIdx+1<(ch.mirrors||[]).length)playMirror(ch,mIdx+1);else if(retries>=3){retries=0;play(cur+1<view.length?cur+1:0);}});
+function play(i){if(i<0||i>=view.length)return;if(cur!==-1&&cur!==i)st.prev=view[cur].id;cur=i;retries=0;const ch=view[i];playMirror(ch,0);st.last=ch.id;save();}
+listEl.onclick=e=>{const i=e.target.getAttribute('data-i'),fv=e.target.getAttribute('data-fav');if(i!==null)play(Number(i));if(fv){st.fav=st.fav.includes(fv)?st.fav.filter(x=>x!==fv):[...st.fav,fv];save();render();}};
+document.getElementById('prev').onclick=()=>play(cur>0?cur-1:view.length-1);document.getElementById('next').onclick=()=>play(cur<view.length-1?cur+1:0);
+document.getElementById('zoom').onclick=()=>{st.zoom=!st.zoom;document.body.classList.toggle('zoom',st.zoom);save();};
+document.getElementById('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(vid.requestFullscreen)await vid.requestFullscreen();else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();}catch(_){}};
+document.getElementById('openD').onclick=()=>drawer.classList.add('open');document.getElementById('closeD').onclick=()=>drawer.classList.remove('open');
+document.getElementById('go').onclick=()=>{const n=Number(document.getElementById('num').value);const i=view.findIndex(x=>x.num===n);if(i!==-1){play(i);drawer.classList.remove('open');}};
+document.getElementById('recall').onclick=()=>{const i=view.findIndex(x=>x.id===st.prev);if(i!==-1){play(i);drawer.classList.remove('open');}};
+document.getElementById('resume').onclick=()=>{const i=view.findIndex(x=>x.id===st.last);if(i!==-1){play(i);drawer.classList.remove('open');}};
+cSel.onchange=lSel.onchange=apply;document.getElementById('q').oninput=apply;
+tSel.onchange=()=>{st.tts=tSel.value;save();};
+document.getElementById('tts').onclick=()=>{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(nowEl.textContent);u.lang=tSel.value;speechSynthesis.cancel();speechSynthesis.speak(u);};
+document.getElementById('ttsStop').onclick=()=>speechSynthesis.cancel&&speechSynthesis.cancel();
+document.getElementById('audio').onclick=()=>document.body.classList.toggle('audio');
+document.getElementById('pip').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(vid.requestPictureInPicture)await vid.requestPictureInPicture();}catch(_){}};
+document.getElementById('split').onclick=()=>{const on=document.body.classList.toggle('split');if(on&&view[cur+1]){sub.src=(view[cur+1].mirrors||[])[0]||'';sub.play().catch(()=>{});}else sub.pause();};
+document.getElementById('scan').onclick=async()=>{const pool=view.slice(0,20);let ok=0;for(let i=0;i<pool.length;i++){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);await fetch((pool[i].mirrors||[])[0]||'',{mode:'no-cors',signal:c.signal});clearTimeout(t);ok++;}catch(_){}stEl.textContent=`Scan ${i+1}/${pool.length} (ok:${ok})`;} };
+document.getElementById('voice').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){stEl.textContent='Voice নেই';return;}const r=new SR();r.lang=tSel.value;r.onresult=e=>{document.getElementById('q').value=e.results[0][0].transcript;apply();};r.start();};
+document.getElementById('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'}));a.download='openstream_v3.json';a.click();};
+const impF=document.getElementById('impFile');document.getElementById('impBtn').onclick=()=>impF.click();
+impF.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{Object.assign(st,JSON.parse(r.result));save();fillFilters();apply();}catch(_){}};r.readAsText(f);};
+document.getElementById('rst').onclick=()=>{localStorage.removeItem(KEY);location.reload();};
+fetch('./all_world_tv.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{all=Array.isArray(d)?d:[];fillFilters();apply();}).catch(e=>{listEl.innerHTML='<div class="meta">JSON লোড এরর: '+e.message+'</div>';});
 
-function populateCountries(list) {
-  const sel = document.getElementById('countryFilter');
-  const current = sel.value;
-  const counts = {};
-  for (const c of list) counts[c.country] = (counts[c.country] || 0) + 1;
-  const countries = Object.keys(counts).sort((a, b) => {
-    const r = pinRank(a) - pinRank(b);
-    return r !== 0 ? r : a.localeCompare(b);
-  });
-  sel.innerHTML = `<option value="ALL">সব দেশ (${list.length})</option>` +
-    countries.map(c => `<option value="${c}">${c} (${counts[c]})</option>`).join('');
-  if ([...sel.options].some(o => o.value === current)) sel.value = current;
-}
-
-function applyFilters() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const country = document.getElementById('countryFilter').value;
-  const lang = document.getElementById('langFilter').value;
-
-  filtered = channels
-    .filter(ch => !state.hidden.includes(ch.id))
-    .filter(ch => country === 'ALL' || ch.country === country)
-    .filter(ch => lang === 'ALL' || ch.lang === lang)
-    .filter(ch => {
-      if (!q) return true;
-      return String(ch.num).includes(q) ||
-        ch.name.toLowerCase().includes(q) ||
-        ch.country.toLowerCase().includes(q);
-    })
-    .sort((a, b) => {
-      const r = pinRank(a.country) - pinRank(b.country);
-      return r !== 0 ? r : a.num - b.num;
-    });
-
-  renderList();
-}
-
-function renderList() {
-  channelList.innerHTML = '';
-  if (!filtered.length) {
-    channelList.innerHTML = '<div class="ch-meta">কোনো চ্যানেল পাওয়া যায়নি।</div>';
-    return;
-  }
-  filtered.forEach((ch, idx) => {
-    const card = document.createElement('div');
-    card.className = 'ch-card';
-    const isFav = state.favorites.includes(ch.id);
-    card.innerHTML = `
-      <div>
-        <div><strong>#${String(ch.num).padStart(3, '0')} ${ch.name}</strong></div>
-        <div class="ch-meta">${ch.country} • ${ch.lang.toUpperCase()} • ${ch.category || 'TV'}</div>
-      </div>
-      <div class="actions">
-        <button data-fav="${ch.id}">${isFav ? '★' : '☆'}</button>
-        <button class="primary" data-play="${idx}">চালু</button>
-      </div>
-    `;
-    channelList.appendChild(card);
+function renderFavBar(){
+  const bar=document.getElementById('favbar');if(!bar)return;
+  const fBtn=document.getElementById('favFilterBtn');
+  if(fBtn){fBtn.textContent=`★ ফেভারিট (${st.fav.length})`;fBtn.classList.toggle('active',!!st.favOnly);}
+  bar.querySelectorAll('[data-fchip]').forEach(el=>el.remove());
+  st.fav.slice(0,12).forEach(id=>{
+    const ch=all.find(x=>x.id===id);if(!ch)return;
+    const b=document.createElement('button');b.type='button';b.className='favchip';b.setAttribute('data-fchip',id);
+    b.textContent=`#${String(ch.num).padStart(3,'0')} ${ch.name.slice(0,14)}`;
+    b.onclick=()=>{const i=view.findIndex(x=>x.id===id);if(i!==-1)play(i);else{st.favOnly=false;st.country='ALL';st.lang='ALL';fillFilters();apply();const j=view.findIndex(x=>x.id===id);if(j!==-1)play(j);}};
+    bar.appendChild(b);
   });
 }
-
-let mirrorIdx = 0;
-let retryCount = 0;
-
-function tryPlayMirror(ch, mIdx) {
-  const mirrors = (ch && ch.mirrors) || [];
-  if (!mirrors.length) return;
-  mirrorIdx = mIdx % mirrors.length;
-  const src = mirrors[mirrorIdx];
-  const tag = mirrors.length > 1 ? ` [M${mirrorIdx + 1}/${mirrors.length}]` : '';
-  nowPlaying.textContent = `#${String(ch.num).padStart(3, '0')} — ${ch.name}${tag}`;
-  video.src = src;
-  video.play().catch(() => {});
-}
-
-video.addEventListener('error', () => {
-  if (currentIdx < 0 || !filtered[currentIdx]) return;
-  const ch = filtered[currentIdx];
-  const mirrors = ch.mirrors || [];
-  retryCount += 1;
-  if (mirrorIdx + 1 < mirrors.length) {
-    tryPlayMirror(ch, mirrorIdx + 1);
-  } else if (retryCount >= 3) {
-    retryCount = 0;
-    const nextIdx = currentIdx < filtered.length - 1 ? currentIdx + 1 : 0;
-    playChannelByIndex(nextIdx);
-  }
+document.addEventListener('click',e=>{
+  if(e.target&&e.target.id==='favFilterBtn'){st.favOnly=!st.favOnly;save();apply();}
 });
-
-function playChannelByIndex(idx) {
-  if (idx < 0 || idx >= filtered.length) return;
-  if (currentIdx !== -1 && currentIdx !== idx) {
-    state.prevId = filtered[currentIdx].id;
-  }
-  currentIdx = idx;
-  retryCount = 0;
-  const ch = filtered[idx];
-  tryPlayMirror(ch, 0);
-  state.lastId = ch.id;
-  state.recent = [ch.id, ...state.recent.filter(id => id !== ch.id)].slice(0, 20);
-  saveState();
-}
-
-channelList.addEventListener('click', (e) => {
-  const playIdx = e.target.getAttribute('data-play');
-  const favId = e.target.getAttribute('data-fav');
-  if (playIdx !== null) playChannelByIndex(Number(playIdx));
-  if (favId) {
-    state.favorites = state.favorites.includes(favId)
-      ? state.favorites.filter(id => id !== favId)
-      : [...state.favorites, favId];
-    saveState();
-    renderList();
-  }
-});
-
-document.getElementById('prevBtn').onclick = () => playChannelByIndex(currentIdx > 0 ? currentIdx - 1 : filtered.length - 1);
-document.getElementById('nextBtn').onclick = () => playChannelByIndex(currentIdx < filtered.length - 1 ? currentIdx + 1 : 0);
-document.getElementById('openDrawerBtn').onclick = () => drawer.classList.add('open');
-document.getElementById('closeDrawerBtn').onclick = () => drawer.classList.remove('open');
-
-document.getElementById('numGoBtn').onclick = () => {
-  const targetNum = Number(document.getElementById('numInput').value);
-  const idx = filtered.findIndex(c => c.num === targetNum);
-  if (idx !== -1) {
-    playChannelByIndex(idx);
-    drawer.classList.remove('open');
-  }
-};
-
-['searchInput', 'countryFilter', 'langFilter'].forEach(id => {
-  document.getElementById(id).addEventListener('input', applyFilters);
-  document.getElementById(id).addEventListener('change', applyFilters);
-});
-
-document.getElementById('voiceBtn').onclick = () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const statusEl = document.getElementById('voiceStatus');
-  if (!SR) {
-    statusEl.textContent = 'এই ব্রাউজারে ভয়েস নেই—টেক্সট বা নম্বর ব্যবহার করুন।';
-    return;
-  }
-  const rec = new SR();
-  rec.lang = document.getElementById('voiceLang').value;
-  statusEl.textContent = 'শুনছি...';
-  rec.onresult = (ev) => {
-    const text = ev.results[0][0].transcript;
-    document.getElementById('searchInput').value = text;
-    statusEl.textContent = `ম্যাচ: ${text}`;
-    applyFilters();
-  };
-  rec.onerror = () => { statusEl.textContent = 'ভয়েস ক্যাপচার ব্যর্থ হয়েছে।'; };
-  rec.start();
-};
-
-document.getElementById('exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'openstream_v2_backup.json';
-  a.click();
-};
-
-document.getElementById('resetLocalBtn').onclick = () => {
-  localStorage.removeItem(STORAGE_KEY);
-  location.reload();
-};
-
-fetch('./all_world_tv.json')
-  .then(r => r.json())
-  .then(data => {
-    channels = Array.isArray(data) ? data : [];
-    populateCountries(channels);
-    applyFilters();
-  })
-  .catch(() => {
-    channelList.innerHTML = '<div class="ch-meta">all_world_tv.json লোড করা যায়নি।</div>';
-  });
-
-document.getElementById('recallBtn').onclick = () => {
-  if (!state.prevId) return;
-  const idx = filtered.findIndex(c => c.id === state.prevId);
-  if (idx !== -1) { playChannelByIndex(idx); drawer.classList.remove('open'); }
-};
-
-document.getElementById('resumeBtn').onclick = () => {
-  if (!state.lastId) return;
-  const idx = filtered.findIndex(c => c.id === state.lastId);
-  if (idx !== -1) { playChannelByIndex(idx); drawer.classList.remove('open'); }
-};
-
-document.getElementById('scanBtn').onclick = async () => {
-  const statusEl = document.getElementById('scanStatus');
-  const pool = filtered.slice(0, 25);
-  let ok = 0;
-  statusEl.textContent = `স্ক্যান চলছে (0/${pool.length})...`;
-  for (let i = 0; i < pool.length; i++) {
-    const url = (pool[i].mirrors && pool[i].mirrors[0]) || '';
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: ctrl.signal });
-      clearTimeout(t);
-      if (res) ok++;
-    } catch (_) {}
-    if ((i + 1) % 5 === 0 || i === pool.length - 1) {
-      statusEl.textContent = `স্ক্যান সম্পন্ন: ${i + 1}/${pool.length} (probe ok: ${ok})`;
-    }
-  }
-};
-
-const importFile = document.getElementById('importFile');
-document.getElementById('importBtn').onclick = () => importFile.click();
-importFile.onchange = (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || '{}'));
-      Object.assign(state, parsed);
-      saveState();
-      renderList();
-      alert('ব্যাকআপ রিস্টোর হয়েছে।');
-    } catch (_) {
-      alert('ভুল JSON ফাইল।');
-    }
-  };
-  reader.readAsText(file);
-};
-
-const stickyTop = document.querySelector('.sticky-top');
-const playerWrap = document.querySelector('.player-wrap');
-const subVideo = document.createElement('video');
-subVideo.controls = true;
-subVideo.muted = true;
-subVideo.playsinline = true;
-playerWrap.appendChild(subVideo);
-
-document.getElementById('audioOnlyBtn').onclick = () => stickyTop.classList.toggle('audio-only');
-document.getElementById('pipBtn').onclick = async () => {
-  try {
-    if (document.pictureInPictureElement) await document.exitPictureInPicture();
-    else if (video.requestPictureInPicture) await video.requestPictureInPicture();
-  } catch (_) {}
-};
-document.getElementById('splitBtn').onclick = () => {
-  const active = stickyTop.classList.toggle('split-active');
-  if (active && filtered[currentIdx + 1]) {
-    subVideo.src = (filtered[currentIdx + 1].mirrors && filtered[currentIdx + 1].mirrors[0]) || '';
-    subVideo.play().catch(() => {});
-  } else {
-    subVideo.pause();
-  }
-};
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-
-</script>
-</body>
-</html>
+</script></body></html>
