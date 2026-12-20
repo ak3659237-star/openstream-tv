@@ -18,36 +18,21 @@ button{cursor:pointer}.pri{background:var(--accent);color:#051018;border:none;fo
 .favchip{flex:0 0 auto;background:#192334;color:#eef3f9;border:1px solid #28354b;border-radius:999px;padding:4px 10px;font-size:11px;white-space:nowrap}
 .favchip.active{background:#facc15;color:#111827;border-color:#facc15;font-weight:700}
 </style><script src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'>
-window.os3PlaySmart = async function(vidEl, url, onFatal){
+window.os3PlaySmart = function(vidEl, url, onFatal){
   if(window._hls){try{window._hls.destroy();}catch(_){}window._hls=null;}
-  let target = url;
-  if(url.includes('.m3u8') && window.Hls && Hls.isSupported()){
-    try{
-      const r = await fetch(url, {cache:'no-store'});
-      if(r.ok){
-        const txt = await r.text();
-        if(txt.includes('#EXT-X-STREAM-INF')){
-          const lines = txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-          const variants = lines.filter(l=>!l.startsWith('#'));
-          if(variants.length){
-            const best = variants[variants.length-1];
-            target = new URL(best, url).href;
-          }
-        }
-      }
-    }catch(_){}
-    const hls = new Hls({enableWorker:true,lowLatencyMode:true,manifestLoadingTimeOut:8000});
+  vidEl.removeAttribute('src');
+  if(url && url.includes('.m3u8') && window.Hls && Hls.isSupported()){
+    const hls = new Hls({enableWorker:true,lowLatencyMode:true,manifestLoadingTimeOut:10000});
     window._hls = hls;
-    hls.loadSource(target);
+    hls.loadSource(url);
     hls.attachMedia(vidEl);
     hls.on(Hls.Events.MANIFEST_PARSED, ()=>vidEl.play().catch(()=>{}));
     hls.on(Hls.Events.ERROR, (_,d)=>{if(d && d.fatal && typeof onFatal==='function') onFatal();});
-  }else{
-    vidEl.src = target;
+  }else if(url){
+    vidEl.src = url;
     vidEl.play().catch(()=>{});
   }
 };
-
 </script></head><body>
 <header class='stage'><div class='pwrap'><video id='vid' controls playsinline></video><video id='sub' controls muted playsinline></video></div>
 <div class='bar'><div class='title' id='now'>#000 — চ্যানেল নির্বাচন করুন</div>
