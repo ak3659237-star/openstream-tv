@@ -117,6 +117,13 @@
       </div>
     </div>
 
+    
+<div id="os3LaneBar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;">
+  <button type="button" class="btn g" id="laneLiveBtn" onclick="setOsLane('live')">সচল সামনে</button>
+  <button type="button" class="btn s" id="laneAllBtn" onclick="setOsLane('all')">সব লিস্ট</button>
+  <button type="button" class="btn s" id="laneWaitBtn" onclick="setOsLane('wait')">স্ক্যানে থাকা (0)</button>
+</div>
+
     <div id="channelGrid" class="grid"></div>
   </div>
 
@@ -339,6 +346,110 @@
 
   timer = setInterval(tick, 12000);
   setTimeout(tick, 2000);
+})();
+</script>
+
+
+<script id="os3LaneEngine">
+(function() {
+  const SCAN_K = "os_v4_scan_map", OV_K = "os_v4_overrides";
+  let lane = "live", waitIdx = 0;
+
+  const readM = k => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
+  const writeM = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const keyOf = c => `${String(c.name||"").trim().toLowerCase()}__${String(c.url||"").trim()}`;
+  const stateOf = (c, m) => m[keyOf(c)] || "pending";
+
+  function rankList(list) {
+    const m = readM(SCAN_K);
+    const live = [], pending = [], dead = [];
+    for (const c of (list || [])) {
+      const st = stateOf(c, m);
+      if (st === "alive" || st === "recovered") live.push(c);
+      else if (st === "dead") dead.push(c);
+      else pending.push(c);
+    }
+    const wBtn = document.getElementById("laneWaitBtn");
+    if (wBtn) wBtn.textContent = `স্ক্যানে থাকা (${pending.length + dead.length})`;
+    if (lane === "wait") return [...pending, ...dead];
+    if (lane === "all") return [...live, ...pending, ...dead];
+    return live.length ? live : [...pending, ...dead];
+  }
+
+  window.setOsLane = function(mode) {
+    lane = mode;
+    document.getElementById("laneLiveBtn")?.classList.toggle("g", mode === "live");
+    document.getElementById("laneLiveBtn")?.classList.toggle("s", mode !== "live");
+    document.getElementById("laneAllBtn")?.classList.toggle("g", mode === "all");
+    document.getElementById("laneAllBtn")?.classList.toggle("s", mode !== "all");
+    document.getElementById("laneWaitBtn")?.classList.toggle("o", mode === "wait");
+    document.getElementById("laneWaitBtn")?.classList.toggle("s", mode !== "wait");
+    if (typeof window.applyFilters === "function") window.applyFilters();
+  };
+
+  const origRender = window.renderBoxes;
+  if (typeof origRender === "function") {
+    window.renderBoxes = function(list) {
+      const ordered = rankList(list);
+      origRender(ordered);
+      const st = document.getElementById("statusLine");
+      const m = readM(SCAN_K);
+      const liveCnt = Object.values(m).filter(v => v === "alive" || v === "recovered").length;
+      const waitCnt = (window.allChannels || []).length - liveCnt;
+      if (st) {
+        const modeLabel = lane === "live" ? "সচল সামনে" : (lane === "wait" ? "স্ক্যানে থাকা" : "সব লিস্ট");
+        st.textContent = `মোড: ${modeLabel} | সামনে: ${ordered.length} | সচল: ${liveCnt} | ব্যাকগ্রাউন্ড স্ক্যানে: ${Math.max(0, waitCnt)}`;
+      }
+    };
+  }
+
+  async function recheckWaiting() {
+    const pool = window.allChannels || [];
+    if (!pool.length) return;
+    const m = readM(SCAN_K);
+    const ov = readM(OV_K);
+    const waiting = pool.filter(c => {
+      const s = stateOf(c, m);
+      return s === "dead" || s === "pending";
+    });
+    if (!waiting.length) return;
+    let promoted = false;
+    for (let i = 0; i < 5; i++) {
+      const ch = waiting[(waitIdx + i) % waiting.length];
+      const url = ov[keyOf(ch)] || ch.url || "";
+      if (!url) continue;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3200);
+        await fetch(url, { method: "HEAD", mode: "no-cors", signal: ctrl.signal });
+        clearTimeout(t);
+        m[keyOf(ch)] = "alive";
+        promoted = true;
+      } catch {
+        if (m[keyOf(ch)] !== "dead") m[keyOf(ch)] = "pending";
+      }
+    }
+    waitIdx = (waitIdx + 5) % waiting.length;
+    writeM(SCAN_K, m);
+    if (promoted && typeof window.applyFilters === "function") window.applyFilters();
+  }
+
+  const vid = document.querySelector("video");
+  if (vid) {
+    vid.addEventListener("playing", () => {
+      const title = document.getElementById("nowTitle")?.textContent || "";
+      const cur = (window.allChannels || []).find(c => String(c.name || "") === title);
+      if (cur) {
+        const m = readM(SCAN_K);
+        m[keyOf(cur)] = "alive";
+        writeM(SCAN_K, m);
+        if (typeof window.applyFilters === "function") window.applyFilters();
+      }
+    });
+  }
+
+  setInterval(recheckWaiting, 10000);
+  setTimeout(() => { if (typeof window.applyFilters === "function") window.applyFilters(); }, 1200);
 })();
 </script>
 
