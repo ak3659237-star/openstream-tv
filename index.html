@@ -60,22 +60,15 @@
     <video id="videoEl" controls playsinline preload="metadata"></video>
     <div class="actions">
       <button type="button" class="btn g" onclick="nextUnseen()">পরের অদেখা চ্যানেল →</button>
-      <button type="button" class="btn o" onclick="focusRecover()">ডিপ রিসার্চ ও রিকভারি</button>
+      
       <button type="button" class="btn r" onclick="resetSeen()">Seen রিসেট</button>
       <button type="button" class="btn s" onclick="toggleFit()">Fit / Fill</button>
-      <button type="button" class="btn s" onclick="toggleSort()">A-Z সাজান</button>
+      <button type="button" class="btn s" onclick="toggleSort()">A-Z সাজান</button><button type="button" id="autoScanBtn" class="btn" style="background:#0284c7;" onclick="toggleAutoScan()">🔄 Auto-Scan: ON</button>
     </div>
     <div id="statusLine" class="status">স্ট্যাটাস: অল-ওয়ার্ল্ড প্লেলিস্ট লোড হচ্ছে...</div>
   </div>
 
-  <div class="card">
-    <div class="rec-title">ডিপ রিসার্চ সার্চ ও বন্ধ চ্যানেল ফিরিয়ে আনার কেন্দ্র</div>
-    <div class="rec-sub">কোনো চ্যানেল বন্ধ হলে "ডিপ রিসার্চ ও রিকভারি" চাপুন।</div>
-    <div class="rec-row">
-      <input id="recoverInput" type="text" placeholder="নতুন .m3u8 / .mp4 লিংক পেস্ট করুন" />
-      <button type="button" class="btn g" onclick="playRecover()">ফিরিয়ে আনুন</button>
-    </div>
-  </div>
+  
 
   <div class="card">
     <div id="classicFilters" class="classic-bar">
@@ -268,5 +261,86 @@
       applyFilters();
     })();
   </script>
+
+<script id="osAutoScanEngine">
+(function() {
+  const SCAN_K = "os_v4_scan_map", OV_K = "os_v4_overrides";
+  let enabled = true, idx = 0, timer = null;
+
+  const readM = k => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
+  const writeM = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const keyOf = c => `${String(c.name||"").trim().toLowerCase()}__${String(c.url||"").trim()}`;
+
+  function findAlt(ch) {
+    const base = String(ch.name || "").toLowerCase().replace(/\(.*?\)|720p|480p|1080p|hd|fhd/gi, "").trim();
+    const pool = window.allChannels || [];
+    return pool.find(x => keyOf(x) !== keyOf(ch) && x.url && String(x.name || "").toLowerCase().includes(base)) || null;
+  }
+
+  async function probe(ch) {
+    const ov = readM(OV_K);
+    const url = ov[keyOf(ch)] || ch.url || "";
+    const map = readM(SCAN_K);
+    if (!url) { map[keyOf(ch)] = "dead"; writeM(SCAN_K, map); return; }
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      await fetch(url, { method: "HEAD", mode: "no-cors", signal: ctrl.signal });
+      clearTimeout(t);
+      map[keyOf(ch)] = "alive";
+    } catch {
+      const alt = findAlt(ch);
+      if (alt && alt.url) {
+        ov[keyOf(ch)] = alt.url;
+        writeM(OV_K, ov);
+        map[keyOf(ch)] = "recovered";
+      } else {
+        map[keyOf(ch)] = "dead";
+      }
+    }
+    writeM(SCAN_K, map);
+  }
+
+  async function tick() {
+    if (!enabled) return;
+    const pool = window.allChannels || [];
+    if (!pool.length) return;
+    for (let i = 0; i < 6; i++) {
+      await probe(pool[(idx + i) % pool.length]);
+    }
+    idx = (idx + 6) % pool.length;
+    const st = document.getElementById("statusLine");
+    const map = readM(SCAN_K);
+    const ok = Object.values(map).filter(v => v === "alive" || v === "recovered").length;
+    if (st) st.textContent = `স্ট্যাটাস: Auto-Scan চালু | সচল/রিকভার্ড: ${ok} | স্ক্যান ইনডেক্স: ${idx}`;
+  }
+
+  window.toggleAutoScan = function() {
+    enabled = !enabled;
+    const b = document.getElementById("autoScanBtn");
+    if (b) b.textContent = enabled ? "🔄 Auto-Scan: ON" : "🔄 Auto-Scan: OFF";
+    if (enabled) tick();
+  };
+
+  const vid = document.querySelector("video");
+  if (vid) {
+    vid.addEventListener("error", () => {
+      const title = document.getElementById("nowTitle")?.textContent || "";
+      const cur = (window.allChannels || []).find(c => String(c.name || "") === title) || { name: title, url: vid.currentSrc };
+      const alt = findAlt(cur);
+      if (alt && alt.url && typeof window.playChannel === "function") {
+        const ov = readM(OV_K);
+        ov[keyOf(cur)] = alt.url;
+        writeM(OV_K, ov);
+        window.playChannel(alt.url, alt.name);
+      }
+    });
+  }
+
+  timer = setInterval(tick, 12000);
+  setTimeout(tick, 2000);
+})();
+</script>
+
 </body>
 </html>
