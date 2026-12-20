@@ -1,457 +1,483 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenStream TV — Classic Fixed</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: #070d19; color: #e2e8f0; padding: 10px 10px 92px; }
-    .card { background: #0d172a; border: 1px solid #223656; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
-    .player-wrap { position: sticky; top: 0; z-index: 900; box-shadow: 0 10px 26px rgba(0,0,0,0.65); }
-    .player-wrap.mini { position: fixed; top: 8px; right: 8px; width: 225px; z-index: 1060; padding: 8px; }
-    .live-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .live-badge { background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px; }
-    video { width: 100%; max-height: 240px; border-radius: 10px; background: #000; }
-    .player-wrap.mini video { max-height: 124px; }
-    .fit-fill { object-fit: cover; }
-    .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-    .btn { border: none; border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer; }
-    .g { background: #0d9488; }
-    .o { background: #ea580c; }
-    .r { background: #dc2626; }
-    .s { background: #1e293b; border: 1px solid #334155; }
-    .status { margin-top: 8px; font-size: 12px; color: #cbd5e1; }
-    .rec-title { font-weight: 800; color: #f59e0b; font-size: 14px; }
-    .rec-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-    .rec-row { display: flex; gap: 8px; margin-top: 8px; }
-    .rec-row input { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid #334155; background: #070d19; color: #fff; font-size: 13px; }
-    .classic-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
-    .chip { background: #132038; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    .filter-box { display: grid; gap: 7px; background: #0a1222; border: 1px solid #1e3150; border-radius: 12px; padding: 9px; margin-bottom: 10px; }
-    .f-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .f-lbl { min-width: 84px; font-size: 11px; font-weight: 800; color: #38bdf8; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
-    .ch { background: #0d172a; border: 1px solid #223656; border-radius: 10px; padding: 9px; cursor: pointer; }
-    .ch-top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
-    .fav { background: #1e293b; color: #facc15; border: 1px solid #475569; border-radius: 6px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
-    .fav.saved { background: #854d0e; border-color: #facc15; color: #fef08a; }
-    .fab { position: fixed; right: 12px; bottom: 14px; z-index: 1010; background: #e11d48; color: #fff; border: none; border-radius: 999px; padding: 11px 15px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .drawer { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 60vh; z-index: 1040; background: #091120; border-top: 2px solid #38bdf8; border-radius: 16px 16px 0 0; padding: 12px; overflow-y: auto; }
-    .drawer.open { display: block; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-    .tab { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid #334155; background: #132038; color: #e2e8f0; font-weight: 700; cursor: pointer; }
-    .tab.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenStream v2</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --card: #1a2333;
+    --text: #eef2f7;
+    --muted: #9aa7b8;
+    --accent: #38bdf8;
+    --border: #283449;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(11, 15, 23, 0.96);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  .player-wrap {
+    width: 100%;
+    max-height: 36vh;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  video {
+    width: 100%;
+    max-height: 36vh;
+    display: block;
+    background: #000;
+  }
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .now-playing {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .top-bar { flex-wrap: nowrap; }
+  .actions { flex-shrink: 0; }
+  .actions { display: flex; gap: 6px; }
+  button, input, select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: #061018; font-weight: 700; border: none; }
+  .main-list { padding: 10px; display: grid; gap: 8px; }
+  .ch-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .ch-meta { font-size: 12px; color: var(--muted); }
+  .drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(92vw, 390px);
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    z-index: 50;
+    padding: 14px;
+    overflow-y: auto;
+    display: none;
+  }
+  .drawer.open { display: block; }
+  .drawer-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .inline-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .section-title { font-size: 12px; color: var(--accent); margin: 10px 0 6px; font-weight: 700; }
+  .status-msg { font-size: 12px; color: var(--muted); min-height: 16px; }
+
+  .audio-only video { opacity: 0.08; height: 54px; }
+  .split-active .player-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .split-active .player-wrap video:nth-child(2) { display: block; }
+  .player-wrap video:nth-child(2) { display: none; }
+
+</style>
+<link rel="manifest" href="./manifest.json" />
 </head>
 <body>
-  <div id="playerCard" class="card player-wrap">
-    <div class="live-bar">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="live-badge">LIVE</span>
-        <strong id="nowTitle">চ্যানেল বেছে নিন</strong>
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn s" onclick="toggleMini()">🗗 ছোট/বড়</button>
-        <button type="button" class="btn s" onclick="toggleDrawer()">☰ লিস্ট</button>
+  <div class="sticky-top">
+    <div class="player-wrap">
+      <video id="video" controls playsinline></video>
+    </div>
+    <div class="top-bar">
+      <div class="now-playing" id="nowPlaying">#000 — চ্যানেল নির্বাচন করুন</div>
+      <div class="actions">
+        <button id="prevBtn" title="CH-">CH-</button>
+        <button id="nextBtn" title="CH+">CH+</button>
+        <button id="openDrawerBtn" class="primary">ফিল্টার / রিমোট</button>
       </div>
     </div>
-    <video id="videoEl" controls playsinline preload="metadata"></video>
-    <div class="actions">
-      <button type="button" class="btn g" onclick="nextUnseen()">পরের অদেখা চ্যানেল →</button>
-      
-      <button type="button" class="btn r" onclick="resetSeen()">Seen রিসেট</button>
-      <button type="button" class="btn s" onclick="toggleFit()">Fit / Fill</button>
-      <button type="button" class="btn s" onclick="toggleSort()">A-Z সাজান</button><button type="button" id="autoScanBtn" class="btn" style="background:#0284c7;" onclick="toggleAutoScan()">🔄 Auto-Scan: ON</button>
-    </div>
-    <div id="statusLine" class="status">স্ট্যাটাস: অল-ওয়ার্ল্ড প্লেলিস্ট লোড হচ্ছে...</div>
   </div>
 
-  
+  <div class="main-list" id="channelList"></div>
 
-  <div class="card">
-    <div id="classicFilters" class="classic-bar">
-      <button type="button" class="chip active" data-preset="all">সব চ্যানেল</button><button type="button" class="chip" data-preset="bangla_focus">🇧🇩🇮🇳 বাংলা ফোকাস</button>
-      <button type="button" class="chip" data-preset="hollywood">🎬 Hollywood / Eng</button>
-      <button type="button" class="chip" data-preset="bollywood">🇮🇳 Bollywood / Hindi</button>
-      <button type="button" class="chip" data-preset="tollywood">🎭 Tollywood (Bangla/Telugu)</button>
-      <button type="button" class="chip" data-preset="kollywood">🎞️ Kollywood (Tamil)</button>
-      <button type="button" class="chip" data-preset="india">🇮🇳 India</button>
-      <button type="button" class="chip" data-preset="usa">🇺🇸 USA</button>
-      <button type="button" class="chip" data-preset="uk">🇬🇧 UK</button>
-      <button type="button" class="chip" data-preset="news">📰 News</button>
-      <button type="button" class="chip" data-preset="sports">⚽ Sports</button>
-      <button type="button" class="chip" data-preset="music">🎵 Music</button>
-      <button type="button" class="chip" data-preset="kids">🧸 Kids</button>
+  <aside class="drawer" id="drawer">
+    <div class="inline-row" style="justify-content:space-between;margin-bottom:10px;">
+      <strong>OpenStream কন্ট্রোল</strong>
+      <button id="closeDrawerBtn">বন্ধ</button>
     </div>
 
-    <div class="filter-box">
-      <div class="f-row" data-group="cat">
-        <span class="f-lbl">ক্যাটাগরি</span>
-        <button type="button" class="chip active" data-val="all">All</button>
-        <button type="button" class="chip" data-val="news">News</button>
-        <button type="button" class="chip" data-val="sports">Sports</button>
-        <button type="button" class="chip" data-val="music">Music</button>
-        <button type="button" class="chip" data-val="kids">Kids</button>
-        <button type="button" class="chip" data-val="movies">Movies</button>
-        <button type="button" class="chip" data-val="fav">★ Favorites</button>
+    <div class="section-title">সার্চ ও ভয়েস</div>
+    <div class="drawer-row">
+      <div class="inline-row">
+        <input id="searchInput" type="text" placeholder="চ্যানেল, দেশ বা নম্বর..." style="flex:1;" />
+        <button id="voiceBtn" type="button">🎤 ভয়েস</button>
       </div>
-      <div class="f-row" data-group="country">
-        <span class="f-lbl">দেশ / চ্যানেল</span>
-        <button type="button" class="chip active" data-val="all">All</button>
-        <button type="button" class="chip" data-val="india">India</button>
-        <button type="button" class="chip" data-val="bangladesh">Bangladesh</button>
-        <button type="button" class="chip" data-val="usa">USA</button>
-        <button type="button" class="chip" data-val="uk">UK</button>
-      </div>
-      <div class="f-row" data-group="lang">
-        <span class="f-lbl">ভাষা</span>
-        <button type="button" class="chip active" data-val="all">All</button>
-        <button type="button" class="chip" data-val="bangla">Bangla</button>
-        <button type="button" class="chip" data-val="hindi">Hindi</button>
-        <button type="button" class="chip" data-val="tamil">Tamil</button>
-        <button type="button" class="chip" data-val="telugu">Telugu</button>
-        <button type="button" class="chip" data-val="english">English</button>
-        <button type="button" class="chip" data-val="other">Other</button>
-      </div>
+      <select id="voiceLang">
+        <option value="bn-BD">বাংলা (BD)</option>
+        <option value="bn-IN">বাংলা (IN)</option>
+        <option value="hi-IN">হিন্দি (IN)</option>
+        <option value="en-IN">English (IN)</option>
+      </select>
+      <div class="status-msg" id="voiceStatus"></div>
     </div>
+
+    <div class="section-title">রিমোট নম্বর জাম্প</div>
+    <div class="inline-row" style="margin-bottom:12px;">
+      <input id="numInput" type="number" min="1" placeholder="নম্বর যেমন 1" style="width:120px;" />
+      <button id="numGoBtn" class="primary">চালু</button>
+    </div>
+
+    <div class="section-title">দেশ ও ভাষা ফিল্টার</div>
+    <div class="drawer-row">
+      <select id="countryFilter">
+        <option value="ALL">সব দেশ (Pinned: BD & IN)</option>
+        <option value="Bangladesh">বাংলাদেশ</option>
+        <option value="India">ইন্ডিয়া</option>
+      </select>
+      <select id="langFilter">
+        <option value="ALL">সব ভাষা</option>
+        <option value="bn">বাংলা</option>
+        <option value="hi">হিন্দি</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <div class="section-title">দ্রুত রিমোট ও স্ক্যান</div>
+    <div class="inline-row" style="margin-bottom:10px;">
+      <button id="recallBtn" type="button">Recall (Last 2)</button>
+      <button id="resumeBtn" type="button">Last Resume</button>
+      <button id="scanBtn" type="button">Auto-Scan</button>
+    </div>
+    <div class="status-msg" id="scanStatus"></div>
 
     
-<div id="os3LaneBar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;">
-  <button type="button" class="btn g" id="laneLiveBtn" onclick="setOsLane('live')">সচল সামনে</button>
-  <button type="button" class="btn s" id="laneAllBtn" onclick="setOsLane('all')">সব লিস্ট</button>
-  <button type="button" class="btn s" id="laneWaitBtn" onclick="setOsLane('wait')">স্ক্যানে থাকা (0)</button>
-</div>
-
-    <div id="channelGrid" class="grid"></div>
-  </div>
-
-  <button type="button" class="fab" onclick="toggleDrawer()">🎬 More Channels</button>
-  <div id="drawer" class="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong style="color:#38bdf8;">More Channels</strong>
-      <button type="button" class="btn s" onclick="toggleDrawer()">✕</button>
+    <div class="section-title">প্লেব্যাক অ্যাড-অন</div>
+    <div class="inline-row" style="margin-bottom:10px;">
+      <button id="audioOnlyBtn" type="button">Audio-Only</button>
+      <button id="pipBtn" type="button">PiP</button>
+      <button id="splitBtn" type="button">Split-View</button>
     </div>
-    <div class="tabs">
-      <button type="button" id="tAll" class="tab active" onclick="setTab('all')">সব চ্যানেল</button>
-      <button type="button" id="tFav" class="tab" onclick="setTab('fav')">★ ফেভারিট</button>
+    <div class="status-msg" id="epgNote">EPG: ঐচ্ছিক XMLTV লিংক সাপোর্ট প্রস্তুত</div>
+
+    <div class="section-title">লোকাল ডেটা</div>
+    <div class="inline-row">
+      <button id="exportBtn" type="button">JSON এক্সপোর্ট</button>
+      <button id="importBtn" type="button">JSON ইমপোর্ট</button>
+      <button id="resetLocalBtn" type="button">হিস্ট্রি রিসেট</button>
+      <input id="importFile" type="file" accept="application/json" style="display:none;" />
     </div>
-    <input id="dSearch" type="text" placeholder="চ্যানেল খুঁজুন..." oninput="renderDrawer()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #334155;background:#070d19;color:#fff;margin-bottom:8px;" />
-    <div id="dGrid" class="grid"></div>
-  </div>
+  </aside>
 
-  <script>
-    const FAV_K = "os_fixed_favs_v1", SEEN_K = "os_fixed_seen_v1";
-    const st = { preset: "all", cat: "all", country: "all", lang: "all", onlyFav: false, tab: "all", az: false };
-    window.allChannels = []; window.filteredChannels = [];
+<script>
+const STORAGE_KEY = 'openstream_v2_state';
+let channels = [];
+let filtered = [];
+let currentIdx = -1;
 
-    const readArr = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
-    const writeArr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-    const keyOf = c => `${String(c.name||"").trim().toLowerCase()}__${String(c.url||"").trim()}`;
+const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+state.recent = state.recent || [];
+state.favorites = state.favorites || [];
+state.hidden = state.hidden || [];
 
-    function det(c, m) {
-      const t = `${c.name||""} ${c.cat||""} ${c.group||""} ${c.country||""} ${c.lang||""}`.toLowerCase();
-      if (m === "cat") return /news/.test(t)?"news":/sport/.test(t)?"sports":/music/.test(t)?"music":/kid/.test(t)?"kids":/movie|cinema/.test(t)?"movies":"other";
-      if (m === "country") return /bangladesh|dhaka/.test(t)?"bangladesh":/india|kolkata|mumbai/.test(t)?"india":/usa|america/.test(t)?"usa":/uk|britain/.test(t)?"uk":"other";
-      return /bangla|bengali/.test(t)?"bangla":/hindi|bollywood/.test(t)?"hindi":/tamil|kollywood/.test(t)?"tamil":/telugu|tollywood/.test(t)?"telugu":/english|hollywood/.test(t)?"english":"other";
-    }
+const video = document.getElementById('video');
+const nowPlaying = document.getElementById('nowPlaying');
+const channelList = document.getElementById('channelList');
+const drawer = document.getElementById('drawer');
 
-    function playChannel(url, name) {
-      const v = document.getElementById("videoEl");
-      const t = document.getElementById("nowTitle");
-      if (t) t.textContent = name || "LIVE TV";
-      if (v && url) { v.src = url; v.play().catch(() => {}); }
-      const seen = new Set(readArr(SEEN_K));
-      seen.add(keyOf({ name, url }));
-      writeArr(SEEN_K, Array.from(seen));
-      document.getElementById("drawer")?.classList.remove("open");
-    }
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
 
-    function playRecover() { const u = (document.getElementById("recoverInput")?.value || "").trim(); if (u) playChannel(u, "Recovered Stream"); }
-    function focusRecover() { document.getElementById("recoverInput")?.focus(); }
-    function toggleMini() { document.getElementById("playerCard")?.classList.toggle("mini"); }
-    function toggleFit() { document.getElementById("videoEl")?.classList.toggle("fit-fill"); }
-    function resetSeen() { writeArr(SEEN_K, []); alert("Seen রিসেট হয়েছে।"); }
-    function toggleSort() { st.az = !st.az; applyFilters(); }
+function pinRank(country) {
+  if (country === 'Bangladesh') return 0;
+  if (country === 'India') return 1;
+  return 2;
+}
 
-    function nextUnseen() {
-      const seen = new Set(readArr(SEEN_K));
-      const pool = window.filteredChannels.length ? window.filteredChannels : window.allChannels;
-      const next = pool.find(c => !seen.has(keyOf(c))) || pool[0];
-      if (next) playChannel(next.url, next.name);
-    }
+function populateCountries(list) {
+  const sel = document.getElementById('countryFilter');
+  const current = sel.value;
+  const counts = {};
+  for (const c of list) counts[c.country] = (counts[c.country] || 0) + 1;
+  const countries = Object.keys(counts).sort((a, b) => {
+    const r = pinRank(a) - pinRank(b);
+    return r !== 0 ? r : a.localeCompare(b);
+  });
+  sel.innerHTML = `<option value="ALL">সব দেশ (${list.length})</option>` +
+    countries.map(c => `<option value="${c}">${c} (${counts[c]})</option>`).join('');
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+}
 
-    function toggleFav(eU, eN, ev) {
-      if (ev) ev.stopPropagation();
-      const url = decodeURIComponent(eU || ""), name = decodeURIComponent(eN || "TV");
-      const k = `${name.trim().toLowerCase()}__${url.trim()}`;
-      const favs = readArr(FAV_K);
-      const i = favs.findIndex(x => x.key === k);
-      if (i >= 0) favs.splice(i, 1); else favs.unshift({ key: k, name, url, country: "Saved", lang: "Fav" });
-      writeArr(FAV_K, favs);
-      applyFilters();
-    }
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const country = document.getElementById('countryFilter').value;
+  const lang = document.getElementById('langFilter').value;
 
-    function cardHtml(c, favSet) {
-      const saved = favSet.has(keyOf(c));
-      const eU = encodeURIComponent(c.url || ""), eN = encodeURIComponent(c.name || "TV");
-      const safe = String(c.name || "TV").replace(/'/g, "");
-      return `<div class="ch" onclick="playChannel('${decodeURIComponent(eU)}','${safe}')"><div class="ch-top"><b>${c.name||"TV"}</b><button type="button" class="fav ${saved?"saved":""}" onclick="toggleFav('${eU}','${eN}',event)">${saved?"★":"☆"}</button></div><div style="font-size:11px;color:#94a3b8;margin-top:4px;">${c.country||""} • ${c.lang||""}</div></div>`;
-    }
-
-    function renderBoxes(list) {
-      const favSet = new Set(readArr(FAV_K).map(x => x.key));
-      const g = document.getElementById("channelGrid");
-      const s = document.getElementById("statusLine");
-      if (s) s.textContent = `স্ট্যাটাস: অল-ওয়ার্ল্ড প্লেলিস্ট থেকে ${window.allChannels.length}টি চ্যানেল লোড হয়েছে! (${list.length}টি দেখাচ্ছে)`;
-      if (g) g.innerHTML = list.slice(0, 120).map(c => cardHtml(c, favSet)).join("");
-    }
-
-    function toggleDrawer() { const d = document.getElementById("drawer"); if (!d) return; d.classList.toggle("open"); if (d.classList.contains("open")) renderDrawer(); }
-    function setTab(t) { st.tab = t; document.getElementById("tAll")?.classList.toggle("active", t==="all"); document.getElementById("tFav")?.classList.toggle("active", t==="fav"); renderDrawer(); }
-    function renderDrawer() {
-      const g = document.getElementById("dGrid"); if (!g) return;
-      const q = (document.getElementById("dSearch")?.value || "").toLowerCase().trim();
-      const favs = readArr(FAV_K), favSet = new Set(favs.map(x => x.key));
-      const src = st.tab === "fav" ? favs : window.filteredChannels;
-      const list = (src || []).filter(c => !q || String(c.name||"").toLowerCase().includes(q)).slice(0, 80);
-      g.innerHTML = list.length ? list.map(c => cardHtml(c, favSet)).join("") : "<div style='color:#94a3b8;font-size:12px;'>কোনো চ্যানেল নেই।</div>";
-    }
-
-    function applyFilters() {
-      const favKeys = new Set(readArr(FAV_K).map(x => x.key));
-      let out = window.allChannels.filter(c => {
-        if (st.onlyFav && !favKeys.has(keyOf(c))) return false;
-        if (st.cat !== "all" && det(c, "cat") !== st.cat) return false;
-        if (st.country !== "all" && det(c, "country") !== st.country) return false;
-        if (st.lang !== "all" && det(c, "lang") !== st.lang) return false;
-        if (st.preset !== "all") {
-          const t = `${c.name||""} ${c.cat||""} ${c.country||""} ${c.lang||""}`.toLowerCase();
-          const map = { hollywood:/english|hollywood|usa|uk/, bollywood:/hindi|bollywood/, tollywood:/bangla|bengali|telugu|tollywood/, kollywood:/tamil|kollywood/, india:/india/, usa:/usa|america/, uk:/uk|britain/, news:/news/, sports:/sport/, music:/music/, kids:/kid/ };
-          if (map[st.preset] && !map[st.preset].test(t)) return false;
-        }
-        return true;
-      });
-      if (st.az) out = [...out].sort((a,b) => String(a.name||"").localeCompare(String(b.name||"")));
-      window.filteredChannels = out;
-      renderBoxes(out); renderDrawer();
-    }
-
-    document.getElementById("classicFilters").addEventListener("click", e => {
-      const b = e.target.closest(".chip"); if (!b) return;
-      st.preset = b.dataset.preset;
-      document.querySelectorAll("#classicFilters .chip").forEach(x => x.classList.toggle("active", x===b));
-      applyFilters();
+  filtered = channels
+    .filter(ch => !state.hidden.includes(ch.id))
+    .filter(ch => country === 'ALL' || ch.country === country)
+    .filter(ch => lang === 'ALL' || ch.lang === lang)
+    .filter(ch => {
+      if (!q) return true;
+      return String(ch.num).includes(q) ||
+        ch.name.toLowerCase().includes(q) ||
+        ch.country.toLowerCase().includes(q);
+    })
+    .sort((a, b) => {
+      const r = pinRank(a.country) - pinRank(b.country);
+      return r !== 0 ? r : a.num - b.num;
     });
 
-    document.querySelectorAll(".f-row").forEach(row => {
-      row.addEventListener("click", e => {
-        const b = e.target.closest(".chip"); if (!b) return;
-        const val = b.dataset.val;
-        if (val === "fav") { st.onlyFav = !st.onlyFav; b.classList.toggle("active", st.onlyFav); }
-        else { st[row.dataset.group] = val; row.querySelectorAll(".chip").forEach(x => { if (x.dataset.val !== "fav") x.classList.toggle("active", x===b); }); }
-        applyFilters();
-      });
-    });
+  renderList();
+}
 
-    (async function boot() {
-      try {
-        const r = await fetch("all_world_tv.json", { cache: "no-store" });
-        if (r.ok) { const d = await r.json(); if (Array.isArray(d) && d.length) { window.allChannels = d; applyFilters(); return; } }
-      } catch {}
-      window.allChannels = [
-        { name: "Demo Bangla News", country: "Bangladesh", lang: "Bangla", cat: "News", url: "" },
-        { name: "Demo Hindi Cinema", country: "India", lang: "Hindi", cat: "Movies", url: "" },
-        { name: "Demo Global Music", country: "USA", lang: "English", cat: "Music", url: "" }
-      ];
-      applyFilters();
-    })();
-  </script>
-
-<script id="osAutoScanEngine">
-(function() {
-  const SCAN_K = "os_v4_scan_map", OV_K = "os_v4_overrides";
-  let enabled = true, idx = 0, timer = null;
-
-  const readM = k => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
-  const writeM = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const keyOf = c => `${String(c.name||"").trim().toLowerCase()}__${String(c.url||"").trim()}`;
-
-  function findAlt(ch) {
-    const base = String(ch.name || "").toLowerCase().replace(/\(.*?\)|720p|480p|1080p|hd|fhd/gi, "").trim();
-    const pool = window.allChannels || [];
-    return pool.find(x => keyOf(x) !== keyOf(ch) && x.url && String(x.name || "").toLowerCase().includes(base)) || null;
+function renderList() {
+  channelList.innerHTML = '';
+  if (!filtered.length) {
+    channelList.innerHTML = '<div class="ch-meta">কোনো চ্যানেল পাওয়া যায়নি।</div>';
+    return;
   }
+  filtered.forEach((ch, idx) => {
+    const card = document.createElement('div');
+    card.className = 'ch-card';
+    const isFav = state.favorites.includes(ch.id);
+    card.innerHTML = `
+      <div>
+        <div><strong>#${String(ch.num).padStart(3, '0')} ${ch.name}</strong></div>
+        <div class="ch-meta">${ch.country} • ${ch.lang.toUpperCase()} • ${ch.category || 'TV'}</div>
+      </div>
+      <div class="actions">
+        <button data-fav="${ch.id}">${isFav ? '★' : '☆'}</button>
+        <button class="primary" data-play="${idx}">চালু</button>
+      </div>
+    `;
+    channelList.appendChild(card);
+  });
+}
 
-  async function probe(ch) {
-    const ov = readM(OV_K);
-    const url = ov[keyOf(ch)] || ch.url || "";
-    const map = readM(SCAN_K);
-    if (!url) { map[keyOf(ch)] = "dead"; writeM(SCAN_K, map); return; }
+let mirrorIdx = 0;
+let retryCount = 0;
+
+function tryPlayMirror(ch, mIdx) {
+  const mirrors = (ch && ch.mirrors) || [];
+  if (!mirrors.length) return;
+  mirrorIdx = mIdx % mirrors.length;
+  const src = mirrors[mirrorIdx];
+  const tag = mirrors.length > 1 ? ` [M${mirrorIdx + 1}/${mirrors.length}]` : '';
+  nowPlaying.textContent = `#${String(ch.num).padStart(3, '0')} — ${ch.name}${tag}`;
+  video.src = src;
+  video.play().catch(() => {});
+}
+
+video.addEventListener('error', () => {
+  if (currentIdx < 0 || !filtered[currentIdx]) return;
+  const ch = filtered[currentIdx];
+  const mirrors = ch.mirrors || [];
+  retryCount += 1;
+  if (mirrorIdx + 1 < mirrors.length) {
+    tryPlayMirror(ch, mirrorIdx + 1);
+  } else if (retryCount >= 3) {
+    retryCount = 0;
+    const nextIdx = currentIdx < filtered.length - 1 ? currentIdx + 1 : 0;
+    playChannelByIndex(nextIdx);
+  }
+});
+
+function playChannelByIndex(idx) {
+  if (idx < 0 || idx >= filtered.length) return;
+  if (currentIdx !== -1 && currentIdx !== idx) {
+    state.prevId = filtered[currentIdx].id;
+  }
+  currentIdx = idx;
+  retryCount = 0;
+  const ch = filtered[idx];
+  tryPlayMirror(ch, 0);
+  state.lastId = ch.id;
+  state.recent = [ch.id, ...state.recent.filter(id => id !== ch.id)].slice(0, 20);
+  saveState();
+}
+
+channelList.addEventListener('click', (e) => {
+  const playIdx = e.target.getAttribute('data-play');
+  const favId = e.target.getAttribute('data-fav');
+  if (playIdx !== null) playChannelByIndex(Number(playIdx));
+  if (favId) {
+    state.favorites = state.favorites.includes(favId)
+      ? state.favorites.filter(id => id !== favId)
+      : [...state.favorites, favId];
+    saveState();
+    renderList();
+  }
+});
+
+document.getElementById('prevBtn').onclick = () => playChannelByIndex(currentIdx > 0 ? currentIdx - 1 : filtered.length - 1);
+document.getElementById('nextBtn').onclick = () => playChannelByIndex(currentIdx < filtered.length - 1 ? currentIdx + 1 : 0);
+document.getElementById('openDrawerBtn').onclick = () => drawer.classList.add('open');
+document.getElementById('closeDrawerBtn').onclick = () => drawer.classList.remove('open');
+
+document.getElementById('numGoBtn').onclick = () => {
+  const targetNum = Number(document.getElementById('numInput').value);
+  const idx = filtered.findIndex(c => c.num === targetNum);
+  if (idx !== -1) {
+    playChannelByIndex(idx);
+    drawer.classList.remove('open');
+  }
+};
+
+['searchInput', 'countryFilter', 'langFilter'].forEach(id => {
+  document.getElementById(id).addEventListener('input', applyFilters);
+  document.getElementById(id).addEventListener('change', applyFilters);
+});
+
+document.getElementById('voiceBtn').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const statusEl = document.getElementById('voiceStatus');
+  if (!SR) {
+    statusEl.textContent = 'এই ব্রাউজারে ভয়েস নেই—টেক্সট বা নম্বর ব্যবহার করুন।';
+    return;
+  }
+  const rec = new SR();
+  rec.lang = document.getElementById('voiceLang').value;
+  statusEl.textContent = 'শুনছি...';
+  rec.onresult = (ev) => {
+    const text = ev.results[0][0].transcript;
+    document.getElementById('searchInput').value = text;
+    statusEl.textContent = `ম্যাচ: ${text}`;
+    applyFilters();
+  };
+  rec.onerror = () => { statusEl.textContent = 'ভয়েস ক্যাপচার ব্যর্থ হয়েছে।'; };
+  rec.start();
+};
+
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'openstream_v2_backup.json';
+  a.click();
+};
+
+document.getElementById('resetLocalBtn').onclick = () => {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+};
+
+fetch('./all_world_tv.json')
+  .then(r => r.json())
+  .then(data => {
+    channels = Array.isArray(data) ? data : [];
+    populateCountries(channels);
+    applyFilters();
+  })
+  .catch(() => {
+    channelList.innerHTML = '<div class="ch-meta">all_world_tv.json লোড করা যায়নি।</div>';
+  });
+
+document.getElementById('recallBtn').onclick = () => {
+  if (!state.prevId) return;
+  const idx = filtered.findIndex(c => c.id === state.prevId);
+  if (idx !== -1) { playChannelByIndex(idx); drawer.classList.remove('open'); }
+};
+
+document.getElementById('resumeBtn').onclick = () => {
+  if (!state.lastId) return;
+  const idx = filtered.findIndex(c => c.id === state.lastId);
+  if (idx !== -1) { playChannelByIndex(idx); drawer.classList.remove('open'); }
+};
+
+document.getElementById('scanBtn').onclick = async () => {
+  const statusEl = document.getElementById('scanStatus');
+  const pool = filtered.slice(0, 25);
+  let ok = 0;
+  statusEl.textContent = `স্ক্যান চলছে (0/${pool.length})...`;
+  for (let i = 0; i < pool.length; i++) {
+    const url = (pool[i].mirrors && pool[i].mirrors[0]) || '';
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 3500);
-      await fetch(url, { method: "HEAD", mode: "no-cors", signal: ctrl.signal });
+      const res = await fetch(url, { method: 'HEAD', mode: 'no-cors', signal: ctrl.signal });
       clearTimeout(t);
-      map[keyOf(ch)] = "alive";
-    } catch {
-      const alt = findAlt(ch);
-      if (alt && alt.url) {
-        ov[keyOf(ch)] = alt.url;
-        writeM(OV_K, ov);
-        map[keyOf(ch)] = "recovered";
-      } else {
-        map[keyOf(ch)] = "dead";
-      }
+      if (res) ok++;
+    } catch (_) {}
+    if ((i + 1) % 5 === 0 || i === pool.length - 1) {
+      statusEl.textContent = `স্ক্যান সম্পন্ন: ${i + 1}/${pool.length} (probe ok: ${ok})`;
     }
-    writeM(SCAN_K, map);
   }
+};
 
-  async function tick() {
-    if (!enabled) return;
-    const pool = window.allChannels || [];
-    if (!pool.length) return;
-    for (let i = 0; i < 6; i++) {
-      await probe(pool[(idx + i) % pool.length]);
+const importFile = document.getElementById('importFile');
+document.getElementById('importBtn').onclick = () => importFile.click();
+importFile.onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || '{}'));
+      Object.assign(state, parsed);
+      saveState();
+      renderList();
+      alert('ব্যাকআপ রিস্টোর হয়েছে।');
+    } catch (_) {
+      alert('ভুল JSON ফাইল।');
     }
-    idx = (idx + 6) % pool.length;
-    const st = document.getElementById("statusLine");
-    const map = readM(SCAN_K);
-    const ok = Object.values(map).filter(v => v === "alive" || v === "recovered").length;
-    if (st) st.textContent = `স্ট্যাটাস: Auto-Scan চালু | সচল/রিকভার্ড: ${ok} | স্ক্যান ইনডেক্স: ${idx}`;
-  }
-
-  window.toggleAutoScan = function() {
-    enabled = !enabled;
-    const b = document.getElementById("autoScanBtn");
-    if (b) b.textContent = enabled ? "🔄 Auto-Scan: ON" : "🔄 Auto-Scan: OFF";
-    if (enabled) tick();
   };
+  reader.readAsText(file);
+};
 
-  const vid = document.querySelector("video");
-  if (vid) {
-    vid.addEventListener("error", () => {
-      const title = document.getElementById("nowTitle")?.textContent || "";
-      const cur = (window.allChannels || []).find(c => String(c.name || "") === title) || { name: title, url: vid.currentSrc };
-      const alt = findAlt(cur);
-      if (alt && alt.url && typeof window.playChannel === "function") {
-        const ov = readM(OV_K);
-        ov[keyOf(cur)] = alt.url;
-        writeM(OV_K, ov);
-        window.playChannel(alt.url, alt.name);
-      }
-    });
+const stickyTop = document.querySelector('.sticky-top');
+const playerWrap = document.querySelector('.player-wrap');
+const subVideo = document.createElement('video');
+subVideo.controls = true;
+subVideo.muted = true;
+subVideo.playsinline = true;
+playerWrap.appendChild(subVideo);
+
+document.getElementById('audioOnlyBtn').onclick = () => stickyTop.classList.toggle('audio-only');
+document.getElementById('pipBtn').onclick = async () => {
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else if (video.requestPictureInPicture) await video.requestPictureInPicture();
+  } catch (_) {}
+};
+document.getElementById('splitBtn').onclick = () => {
+  const active = stickyTop.classList.toggle('split-active');
+  if (active && filtered[currentIdx + 1]) {
+    subVideo.src = (filtered[currentIdx + 1].mirrors && filtered[currentIdx + 1].mirrors[0]) || '';
+    subVideo.play().catch(() => {});
+  } else {
+    subVideo.pause();
   }
+};
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
-  timer = setInterval(tick, 12000);
-  setTimeout(tick, 2000);
-})();
 </script>
-
-
-<script id="os3LaneEngine">
-(function() {
-  const SCAN_K = "os_v4_scan_map", OV_K = "os_v4_overrides";
-  let lane = "live", waitIdx = 0;
-
-  const readM = k => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
-  const writeM = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const keyOf = c => `${String(c.name||"").trim().toLowerCase()}__${String(c.url||"").trim()}`;
-  const stateOf = (c, m) => m[keyOf(c)] || "pending";
-
-  function rankList(list) {
-    const m = readM(SCAN_K);
-    const live = [], pending = [], dead = [];
-    for (const c of (list || [])) {
-      const st = stateOf(c, m);
-      if (st === "alive" || st === "recovered") live.push(c);
-      else if (st === "dead") dead.push(c);
-      else pending.push(c);
-    }
-    const wBtn = document.getElementById("laneWaitBtn");
-    if (wBtn) wBtn.textContent = `স্ক্যানে থাকা (${pending.length + dead.length})`;
-    if (lane === "wait") return [...pending, ...dead];
-    if (lane === "all") return [...live, ...pending, ...dead];
-    return live.length ? live : [...pending, ...dead];
-  }
-
-  window.setOsLane = function(mode) {
-    lane = mode;
-    document.getElementById("laneLiveBtn")?.classList.toggle("g", mode === "live");
-    document.getElementById("laneLiveBtn")?.classList.toggle("s", mode !== "live");
-    document.getElementById("laneAllBtn")?.classList.toggle("g", mode === "all");
-    document.getElementById("laneAllBtn")?.classList.toggle("s", mode !== "all");
-    document.getElementById("laneWaitBtn")?.classList.toggle("o", mode === "wait");
-    document.getElementById("laneWaitBtn")?.classList.toggle("s", mode !== "wait");
-    if (typeof window.applyFilters === "function") window.applyFilters();
-  };
-
-  const origRender = window.renderBoxes;
-  if (typeof origRender === "function") {
-    window.renderBoxes = function(list) {
-      const ordered = rankList(list);
-      origRender(ordered);
-      const st = document.getElementById("statusLine");
-      const m = readM(SCAN_K);
-      const liveCnt = Object.values(m).filter(v => v === "alive" || v === "recovered").length;
-      const waitCnt = (window.allChannels || []).length - liveCnt;
-      if (st) {
-        const modeLabel = lane === "live" ? "সচল সামনে" : (lane === "wait" ? "স্ক্যানে থাকা" : "সব লিস্ট");
-        st.textContent = `মোড: ${modeLabel} | সামনে: ${ordered.length} | সচল: ${liveCnt} | ব্যাকগ্রাউন্ড স্ক্যানে: ${Math.max(0, waitCnt)}`;
-      }
-    };
-  }
-
-  async function recheckWaiting() {
-    const pool = window.allChannels || [];
-    if (!pool.length) return;
-    const m = readM(SCAN_K);
-    const ov = readM(OV_K);
-    const waiting = pool.filter(c => {
-      const s = stateOf(c, m);
-      return s === "dead" || s === "pending";
-    });
-    if (!waiting.length) return;
-    let promoted = false;
-    for (let i = 0; i < 5; i++) {
-      const ch = waiting[(waitIdx + i) % waiting.length];
-      const url = ov[keyOf(ch)] || ch.url || "";
-      if (!url) continue;
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 3200);
-        await fetch(url, { method: "HEAD", mode: "no-cors", signal: ctrl.signal });
-        clearTimeout(t);
-        m[keyOf(ch)] = "alive";
-        promoted = true;
-      } catch {
-        if (m[keyOf(ch)] !== "dead") m[keyOf(ch)] = "pending";
-      }
-    }
-    waitIdx = (waitIdx + 5) % waiting.length;
-    writeM(SCAN_K, m);
-    if (promoted && typeof window.applyFilters === "function") window.applyFilters();
-  }
-
-  const vid = document.querySelector("video");
-  if (vid) {
-    vid.addEventListener("playing", () => {
-      const title = document.getElementById("nowTitle")?.textContent || "";
-      const cur = (window.allChannels || []).find(c => String(c.name || "") === title);
-      if (cur) {
-        const m = readM(SCAN_K);
-        m[keyOf(cur)] = "alive";
-        writeM(SCAN_K, m);
-        if (typeof window.applyFilters === "function") window.applyFilters();
-      }
-    });
-  }
-
-  setInterval(recheckWaiting, 10000);
-  setTimeout(() => { if (typeof window.applyFilters === "function") window.applyFilters(); }, 1200);
-})();
-</script>
-
 </body>
 </html>
